@@ -25,6 +25,7 @@ import {
 } from "../lib/faceEngine";
 import { firstName } from "../lib/utils";
 import { cameraErrorMessage } from "../lib/camera";
+import { prefetchGps } from "../lib/gps";
 
 type Phase =
   | "boot"
@@ -156,6 +157,7 @@ export function FaceLogin({
   // ---------- boot ----------
   useEffect(() => {
     let cancelled = false;
+    prefetchGps();
     (async () => {
       try {
         await loadModels();

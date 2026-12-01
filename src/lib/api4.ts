@@ -211,12 +211,18 @@ export async function studentFaceMark(
   fix: GpsFix,
   confidence?: number
 ): Promise<MarkResult> {
-  const res = await gasPost(getEndpoints().attendance, {
+  const payload = {
     action: kind === "in" ? "studentFaceCheckIn" : "studentFaceCheckOut",
     studentId,
-    confidence: confidence || 0,
+    confidence: String(confidence || 0),
     ...gpsParams(fix),
-  });
+  };
+  let res: any;
+  try {
+    res = await gasPost(getEndpoints().attendance, payload);
+  } catch {
+    res = await gasGet(getEndpoints().attendance, payload);
+  }
   if (!res || typeof res !== "object") throw new ApiError("Unexpected response from Google Apps Script.");
   return {
     success: !!res.success,

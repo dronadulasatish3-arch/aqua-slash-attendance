@@ -32,8 +32,8 @@ function reasonFor(code: number): string {
   return "Location could not be captured.";
 }
 
-/** Get a live GPS fix. Always resolves — never throws and never rejects attendance. */
-export function getGpsFix(timeoutMs = 12_000): Promise<GpsFix> {
+/** Get a live GPS fix. Always resolves — never throws and never blocks attendance. */
+export function getGpsFix(timeoutMs = 2_500): Promise<GpsFix> {
   if (cache && cache.ok && Date.now() - cache.at < MAX_AGE_MS) return Promise.resolve(cache);
   if (inflight) return inflight;
 
@@ -50,7 +50,7 @@ export function getGpsFix(timeoutMs = 12_000): Promise<GpsFix> {
       });
       return;
     }
-    // Safety net: some browsers never call back if the permission prompt is ignored.
+    // Safety net: never stall attendance waiting on slow GPS.
     const guard = window.setTimeout(
       () =>
         resolve({
@@ -59,7 +59,7 @@ export function getGpsFix(timeoutMs = 12_000): Promise<GpsFix> {
             "Location request timed out. Allow Location for this site and turn on device GPS.",
           at: Date.now(),
         }),
-      timeoutMs + 4000
+      timeoutMs + 500
     );
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -76,7 +76,7 @@ export function getGpsFix(timeoutMs = 12_000): Promise<GpsFix> {
         window.clearTimeout(guard);
         resolve({ ok: false, reason: reasonFor(err.code), at: Date.now() });
       },
-      { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 10_000 }
+      { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60_000 }
     );
   }).then((fix) => {
     if (fix.ok) cache = fix;
