@@ -558,13 +558,16 @@ export async function markAttendance(
   const cleanPhone = phone.trim();
   const pNorm = normPhone(cleanPhone);
   const nameLower = fullName.trim().toLowerCase();
+  const isStudent = jobTitle.trim().toLowerCase().includes("student");
 
-  // Client-side guard against accidental double-tap
-  const sessionExisting = readSessionAttendance().find(
-    (r) =>
-      (pNorm && normPhone(r.phone) === pNorm) ||
-      (nameLower && String(r.fullName || "").toLowerCase() === nameLower)
-  );
+  // Client-side guard against accidental double-tap (staff only; students always save)
+  const sessionExisting = isStudent
+    ? undefined
+    : readSessionAttendance().find(
+        (r) =>
+          (pNorm && normPhone(r.phone) === pNorm) ||
+          (nameLower && String(r.fullName || "").toLowerCase() === nameLower)
+      );
   if (kind === "in" && sessionExisting?.checkIn) {
     return {
       mode: "live",

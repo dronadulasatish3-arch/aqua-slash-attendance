@@ -174,28 +174,14 @@ export function Welcome({
         setLoadingStatus(false);
 
         if (isStudent) {
-          if (!rec?.checkIn && !autoMarkedRef.current) {
+          if (rec?.checkIn && !rec?.checkOut && !autoMarkedRef.current) {
+            // Open Check-In exists -> record Check-Out in Sheet
+            autoMarkedRef.current = true;
+            await act("out");
+          } else if (!autoMarkedRef.current) {
+            // No open Check-In (first scan or already checked out) -> record new Check-In in Sheet
             autoMarkedRef.current = true;
             await act("in");
-          } else if (rec?.checkIn && !rec?.checkOut) {
-            const elapsed = minutesSinceCheckIn(rec.checkIn);
-            if (elapsed < 60) {
-              const left = Math.max(1, Math.ceil(60 - elapsed));
-              speak(`You already checked in, ${employee.fullName}! Go to class.`);
-              setNotice({
-                kind: "warn",
-                text: `You already checked in! Go to class. (Check-out opens in ${left} min)`,
-              });
-              scheduleAutoReturn(2500);
-            } else if (!autoMarkedRef.current) {
-              // At least 1 hour passed -> allow & record Check-Out automatically
-              autoMarkedRef.current = true;
-              await act("out");
-            }
-          } else if (rec?.checkOut) {
-            speak(`Welcome to Aqua Slash, ${employee.fullName}!`);
-            setNotice({ kind: "warn", text: "You already completed check-in and check-out today." });
-            scheduleAutoReturn(2500);
           }
         }
       } catch (e: any) {
@@ -309,10 +295,10 @@ export function Welcome({
         {isStudent ? (
           <div className="space-y-3">
             {/* Soft Green Auto Checked-In Card (only when actually saved or recording) */}
-            {loadingStatus || busy === "in" || checkedIn || checkedOut ? (
+            {loadingStatus || busy !== null || checkedIn || checkedOut ? (
               <div className="rounded-2xl border border-[#bbf7d0] bg-[#e6f9ed] p-5 text-center shadow-sm">
                 <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#16a34a] text-white shadow-sm">
-                  {busy === "in" || loadingStatus ? (
+                  {busy !== null || loadingStatus ? (
                     <Loader2 size={22} className="animate-spin" />
                   ) : (
                     <Check size={22} strokeWidth={3} />
@@ -321,12 +307,14 @@ export function Welcome({
                 <div className="font-display mt-2.5 text-[20px] font-extrabold text-[#14532d]">
                   {loadingStatus || busy === "in"
                     ? "Recording Check-In…"
-                    : checkedOut
-                      ? "Checked Out"
-                      : "Checked In"}
+                    : busy === "out"
+                      ? "Recording Check-Out…"
+                      : checkedOut
+                        ? "Checked Out"
+                        : "Checked In"}
                 </div>
                 <p className="mt-0.5 text-[13px] font-medium text-[#166534]">
-                  {loadingStatus || busy === "in"
+                  {loadingStatus || busy !== null
                     ? "Saving attendance to Google Sheets…"
                     : checkedOut
                       ? `Welcome to Aqua Slash, ${employee.fullName}!`
@@ -367,25 +355,19 @@ export function Welcome({
             )}
 
             {checkedIn && !checkedOut && (
-              minutesSinceCheckIn(record!.checkIn) < 60 ? (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-[12.5px] font-bold text-amber-800">
-                  🏊 You already checked in — go to class! (Check-out opens after 1 hour)
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  disabled={checkOutDisabled}
-                  onClick={() => act("out")}
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#fca5a5] bg-[#fee2e2] font-display text-[14px] font-extrabold text-[#b91c1c] transition hover:bg-[#fecaca] active:scale-[0.98] disabled:opacity-50"
-                >
-                  {busy === "out" ? (
-                    <Loader2 size={17} className="animate-spin" />
-                  ) : (
-                    <LogOut size={17} />
-                  )}
-                  Check-Out Now
-                </button>
-              )
+              <button
+                type="button"
+                disabled={checkOutDisabled}
+                onClick={() => act("out")}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#fca5a5] bg-[#fee2e2] font-display text-[14px] font-extrabold text-[#b91c1c] transition hover:bg-[#fecaca] active:scale-[0.98] disabled:opacity-50"
+              >
+                {busy === "out" ? (
+                  <Loader2 size={17} className="animate-spin" />
+                ) : (
+                  <LogOut size={17} />
+                )}
+                Check-Out Now
+              </button>
             )}
           </div>
         ) : (

@@ -19,7 +19,7 @@ export const UNIFIED_CODE_GS = `// =============================================
 var DRIVE_FOLDER_ID = "1akmXAdAXuCrl_rSBhnzetRtEIJLdtqdr";
 var SHEET_ID        = "1keNtJdMbyT7_kNYJq6Inbtm0HrZKR5wVN9nebugg4Uo";
 var SUBFOLDER_NAME  = "Registered_Faces";
-var VERSION = 8;
+var VERSION = 9;
 
 var ST_IN    = "Inside assigned location";
 var ST_OUT   = "Outside assigned location";
@@ -1133,9 +1133,7 @@ function studentMark_(p, mode) {
     var rec = findStudentTodayRecord_(studentName);
 
     if (mode === "in") {
-      if (rec && rec.checkIn) {
-        return { success: false, already: true, message: "You already checked in! Go to class.", record: rec, gps: geo };
-      }
+      // Always save new student Check-In row in Student Attendance
       var nr = sh.getLastRow() + 1;
       sh.getRange(nr, 1, 1, 4).setNumberFormat("@");
       var stampIn = todayKey_() + " " + t;
@@ -1152,23 +1150,17 @@ function studentMark_(p, mode) {
       };
     }
 
-    if (!rec || !rec.checkIn) {
-      return { success: false, message: "No check-in found today for " + studentName + ". Please Check In first.", record: rec, gps: null };
-    }
-    if (rec.checkOut) {
-      return { success: false, already: true, message: studentName + " is already checked out today at " + rec.checkOut + ".", record: rec, gps: null };
-    }
-
-    // Enforce minimum 1 hour (60 minutes) class duration before Check-Out
-    var elapsedMins = minutesSinceCheckIn_(rec.checkIn);
-    if (elapsedMins < 60) {
-      var minsLeft = Math.max(1, Math.ceil(60 - elapsedMins));
+    if (!rec || !rec.checkIn || rec.checkOut) {
+      // If no open check-in, save as a new Check-In row so every scan saves to Sheet
+      var nr2 = sh.getLastRow() + 1;
+      sh.getRange(nr2, 1, 1, 4).setNumberFormat("@");
+      var stampIn2 = todayKey_() + " " + t;
+      sh.getRange(nr2, 1, 1, 4).setValues([[studentName, geo.communityName, stampIn2, ""]]);
+      SpreadsheetApp.flush();
       return {
-        success: false,
-        tooSoon: true,
-        minutesLeft: minsLeft,
-        message: "You already checked in! Go to class. Check-out opens after 1 hour (" + minsLeft + " min left).",
-        record: rec,
+        success: true,
+        message: "Welcome to Aqua Slash, " + studentName + "! Checked in at " + t + ".",
+        record: findStudentTodayRecord_(studentName),
         gps: geo
       };
     }
