@@ -94,32 +94,64 @@ export function getCachedBackendVersion(): number {
   return availabilityCache?.version || 2;
 }
 
+function normalizeRecName(r: any): string {
+  return String(r?.fullName || r?.studentName || r?.student || "").trim();
+}
+
+function normalizeRecPhone(r: any): string {
+  return String(r?.phone || r?.studentId || "").trim();
+}
+
 function readSessionAttendance(): AttendanceRecord[] {
   try {
     const raw = localStorage.getItem(SESSION_ATT_KEY);
     if (!raw) return [];
-    const list = JSON.parse(raw) as AttendanceRecord[];
+    const list = JSON.parse(raw) as any[];
     const key = localDateKey();
-    return Array.isArray(list) ? list.filter((r) => r.dateKey === key) : [];
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((r) => r && r.dateKey === key)
+      .map((r) => ({
+        ...r,
+        phone: normalizeRecPhone(r),
+        fullName: normalizeRecName(r),
+        jobTitle: String(r.jobTitle || (r.studentName ? "Student" : "")).trim(),
+        checkIn: String(r.checkIn || "").trim(),
+        checkOut: String(r.checkOut || "").trim(),
+      }));
   } catch {
     return [];
   }
 }
 
-function saveSessionAttendanceRecord(rec: AttendanceRecord) {
+function saveSessionAttendanceRecord(rec: any) {
   try {
     const list = readSessionAttendance();
-    const pNorm = normPhone(rec.phone);
-    const idx = list.findIndex((r) => normPhone(r.phone) === pNorm);
+    const cleanRec: AttendanceRecord = {
+      ...rec,
+      dateKey: String(rec?.dateKey || localDateKey()),
+      phone: normalizeRecPhone(rec),
+      fullName: normalizeRecName(rec),
+      jobTitle: String(rec?.jobTitle || (rec?.studentName ? "Student" : "")).trim(),
+      checkIn: String(rec?.checkIn || "").trim(),
+      checkOut: String(rec?.checkOut || "").trim(),
+    };
+    const pNorm = normPhone(cleanRec.phone);
+    const nLower = cleanRec.fullName.toLowerCase();
+    const idx = list.findIndex(
+      (r) =>
+        (pNorm && normPhone(r.phone) === pNorm) ||
+        (nLower && String(r.fullName || "").toLowerCase() === nLower)
+    );
     if (idx >= 0) {
       list[idx] = {
         ...list[idx],
-        ...rec,
-        checkIn: rec.checkIn || list[idx].checkIn,
-        checkOut: rec.checkOut || list[idx].checkOut,
+        ...cleanRec,
+        checkIn: cleanRec.checkIn || list[idx].checkIn,
+        checkOut: cleanRec.checkOut || list[idx].checkOut,
       };
     } else {
-      list.push(rec);
+      list.push(cleanRec);
     }
     localStorage.setItem(SESSION_ATT_KEY, JSON.stringify(list));
   } catch {
@@ -510,7 +542,7 @@ export async function getAttendanceStatus(
     readSessionAttendance().find(
       (r) =>
         (pNorm && normPhone(r.phone) === pNorm) ||
-        (nameLower && r.fullName.toLowerCase() === nameLower)
+        (nameLower && String(r.fullName || "").toLowerCase() === nameLower)
     ) || null;
   return { record: cached, mode: "live" };
 }
@@ -531,7 +563,7 @@ export async function markAttendance(
   const sessionExisting = readSessionAttendance().find(
     (r) =>
       (pNorm && normPhone(r.phone) === pNorm) ||
-      (nameLower && r.fullName.toLowerCase() === nameLower)
+      (nameLower && String(r.fullName || "").toLowerCase() === nameLower)
   );
   if (kind === "in" && sessionExisting?.checkIn) {
     return {
