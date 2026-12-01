@@ -564,12 +564,9 @@ export async function markAttendance(
   };
 
   try {
-    let res: any;
-    try {
-      res = await gasPost(attendance, params);
-    } catch {
-      res = await gasGet(attendance, params);
-    }
+    // Use gasGet (fetch + automatic JSONP fallback) for small attendance payloads
+    // so 302 POST redirects / CORS never block saving to Google Sheets.
+    const res: any = await gasGet(attendance, params);
 
     // WORKAROUND FOR LIVE v2 SCRIPT DATE-CELL BUG ON CHECK-OUT:
     // In Code.gs v2, sh.appendRow(["yyyy-MM-dd", ...]) causes Google Sheets to auto-convert

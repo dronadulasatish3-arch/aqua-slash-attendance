@@ -308,43 +308,63 @@ export function Welcome({
       <div className="mt-5 px-6 pb-6">
         {isStudent ? (
           <div className="space-y-3">
-            {/* Soft Green Auto Checked-In Card */}
-            <div className="rounded-2xl border border-[#bbf7d0] bg-[#e6f9ed] p-5 text-center shadow-sm">
-              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#16a34a] text-white shadow-sm">
-                {busy === "in" || loadingStatus ? (
-                  <Loader2 size={22} className="animate-spin" />
-                ) : (
-                  <Check size={22} strokeWidth={3} />
-                )}
-              </div>
-              <div className="font-display mt-2.5 text-[20px] font-extrabold text-[#14532d]">
-                {loadingStatus || busy === "in"
-                  ? "Recording Check-In…"
-                  : checkedOut
-                    ? "Checked Out"
-                    : "Checked In"}
-              </div>
-              <p className="mt-0.5 text-[13px] font-medium text-[#166534]">
-                {checkedOut
-                  ? `Welcome to Aqua Slash, ${employee.fullName}!`
-                  : "Attendance recorded automatically"}
-              </p>
+            {/* Soft Green Auto Checked-In Card (only when actually saved or recording) */}
+            {loadingStatus || busy === "in" || checkedIn || checkedOut ? (
+              <div className="rounded-2xl border border-[#bbf7d0] bg-[#e6f9ed] p-5 text-center shadow-sm">
+                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#16a34a] text-white shadow-sm">
+                  {busy === "in" || loadingStatus ? (
+                    <Loader2 size={22} className="animate-spin" />
+                  ) : (
+                    <Check size={22} strokeWidth={3} />
+                  )}
+                </div>
+                <div className="font-display mt-2.5 text-[20px] font-extrabold text-[#14532d]">
+                  {loadingStatus || busy === "in"
+                    ? "Recording Check-In…"
+                    : checkedOut
+                      ? "Checked Out"
+                      : "Checked In"}
+                </div>
+                <p className="mt-0.5 text-[13px] font-medium text-[#166534]">
+                  {loadingStatus || busy === "in"
+                    ? "Saving attendance to Google Sheets…"
+                    : checkedOut
+                      ? `Welcome to Aqua Slash, ${employee.fullName}!`
+                      : "Attendance recorded automatically"}
+                </p>
 
-              <div className="mt-3.5 flex flex-wrap items-center justify-center gap-4 border-t border-[#bbf7d0] pt-3 text-[12.5px] font-bold text-[#14532d]">
-                <span className="flex items-center gap-1.5">
-                  <Calendar size={14} className="text-[#16a34a]" />
-                  {todayDisplay()}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Clock size={14} className="text-[#16a34a]" />
-                  {checkedOut
-                    ? prettyTime(record!.checkOut)
-                    : checkedIn
-                      ? prettyTime(record!.checkIn)
-                      : "Just now"}
-                </span>
+                <div className="mt-3.5 flex flex-wrap items-center justify-center gap-4 border-t border-[#bbf7d0] pt-3 text-[12.5px] font-bold text-[#14532d]">
+                  <span className="flex items-center gap-1.5">
+                    <Calendar size={14} className="text-[#16a34a]" />
+                    {todayDisplay()}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <Clock size={14} className="text-[#16a34a]" />
+                    {checkedOut
+                      ? prettyTime(record!.checkOut)
+                      : checkedIn
+                        ? prettyTime(record!.checkIn)
+                        : "Saving…"}
+                  </span>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-center shadow-sm">
+                <div className="font-display text-[17px] font-extrabold text-rose-800">
+                  Check-In Not Saved
+                </div>
+                <p className="mt-1 text-[12.5px] font-medium text-rose-700">
+                  {notice?.text || "Could not reach Google Sheets. Tap Retry below."}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => act("in")}
+                  className="mt-3 inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-[13px] font-bold text-white shadow hover:bg-rose-700 active:scale-95"
+                >
+                  Retry Check-In
+                </button>
+              </div>
+            )}
 
             {checkedIn && !checkedOut && (
               minutesSinceCheckIn(record!.checkIn) < 60 ? (
