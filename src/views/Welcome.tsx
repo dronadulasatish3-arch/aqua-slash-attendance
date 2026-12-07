@@ -187,10 +187,16 @@ export function Welcome({
       } catch (e: any) {
         if (!cancelled) {
           setLoadingStatus(false);
-          setNotice({
-            kind: "err",
-            text: e?.message || "Could not load today's attendance from Google Sheets.",
-          });
+          // Even if status lookup failed transiently, still record student Check-In so class count isn't missed
+          if (isStudent && !autoMarkedRef.current) {
+            autoMarkedRef.current = true;
+            await act("in");
+          } else {
+            setNotice({
+              kind: "err",
+              text: e?.message || "Could not load today's attendance from Google Sheets.",
+            });
+          }
         }
       }
     })();
