@@ -466,7 +466,6 @@ function saveCommunity_(p) {
 }
 
 function bootstrap_() {
-  cleanSheet_();
   var comms = readCommunities_();
   var out = [];
   for (var i = 0; i < comms.length; i++) {
