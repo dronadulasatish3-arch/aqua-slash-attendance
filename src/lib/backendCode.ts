@@ -7,7 +7,7 @@
 //   1. user details       : Master directory (all users, both staff & students)
 //   2. Student_Face_Data  : Students ONLY (biometric descriptors)
 //   3. Stuff Face_Data    : Staff ONLY (biometric descriptors)
-//   4. Student Attendance : Students ONLY (Check In & Check Out)
+//   4. Student Attendance : Students ONLY (Check In)
 //   5. Stuff Attendance   : Staff ONLY (Date, Phone, Name, Title, Check In, Check Out, Community, Distance)
 //   6. Communities        : Locations (Sobha Indraprastha 200m radius)
 // =======================================================
@@ -152,7 +152,7 @@ function staffFaceSheet_() {
 
 // 4. Tab: Student Attendance (STUDENTS ONLY)
 function studentAttSheet_() {
-  return ensureSheet_("Student Attendance", ["Student Name", "Community Name", "Check In", "Check Out"]);
+  return ensureSheet_("Student Attendance", ["Student Name", "Community Name", "Check In"]);
 }
 
 // 5. Tab: Stuff Attendance (STAFF ONLY)
@@ -1076,7 +1076,7 @@ function readStudentToday_() {
       communityName: commName,
       communityId: commByName[nKey] || "COM-SOBHA",
       checkIn: rawIn,
-      checkOut: String(disp[i][3] || raw[i][3] || "").trim(),
+      checkOut: "",
       inStatus: commName && commName !== "outside" ? ST_IN : ST_OUT,
       inDistance: null,
       outStatus: "",
@@ -1132,10 +1132,10 @@ function studentMark_(p, _mode) {
 
     // Students only record Check-In (never Check-Out)
     var nr = sh.getLastRow() + 1;
-    sh.getRange(nr, 1, 1, 4).setNumberFormat("@");
+    sh.getRange(nr, 1, 1, 3).setNumberFormat("@");
     var stampIn = todayKey_() + " " + t;
-    var row = [studentName, geo.communityName, stampIn, ""];
-    sh.getRange(nr, 1, 1, 4).setValues([row]);
+    var row = [studentName, geo.communityName, stampIn];
+    sh.getRange(nr, 1, 1, 3).setValues([row]);
     SpreadsheetApp.flush();
 
     var greeting = "Welcome to Aqua Slash, " + studentName + "!";
