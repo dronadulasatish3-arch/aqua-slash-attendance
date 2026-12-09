@@ -1111,7 +1111,7 @@ function minutesSinceCheckIn_(checkInStr) {
   return Math.max(0, (now.getTime() - d.getTime()) / 60000);
 }
 
-function studentMark_(p, mode) {
+function studentMark_(p, _mode) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -1129,49 +1129,19 @@ function studentMark_(p, mode) {
     var geo = evaluateLocation_(p.lat, p.lng, commId);
     var sh = studentAttSheet_();
     var t = nowTime_();
-    var rec = findStudentTodayRecord_(studentName);
 
-    if (mode === "in") {
-      // Always save new student Check-In row in Student Attendance
-      var nr = sh.getLastRow() + 1;
-      sh.getRange(nr, 1, 1, 4).setNumberFormat("@");
-      var stampIn = todayKey_() + " " + t;
-      var row = [studentName, geo.communityName, stampIn, ""];
-      sh.getRange(nr, 1, 1, 4).setValues([row]);
-      SpreadsheetApp.flush();
-
-      var greeting = "Welcome to Aqua Slash, " + studentName + "!";
-      return {
-        success: true,
-        message: greeting + " Checked in at " + t + " (" + geo.communityName + ").",
-        record: findStudentTodayRecord_(studentName),
-        gps: geo
-      };
-    }
-
-    if (!rec || !rec.checkIn || rec.checkOut) {
-      // If no open check-in, save as a new Check-In row so every scan saves to Sheet
-      var nr2 = sh.getLastRow() + 1;
-      sh.getRange(nr2, 1, 1, 4).setNumberFormat("@");
-      var stampIn2 = todayKey_() + " " + t;
-      sh.getRange(nr2, 1, 1, 4).setValues([[studentName, geo.communityName, stampIn2, ""]]);
-      SpreadsheetApp.flush();
-      return {
-        success: true,
-        message: "Welcome to Aqua Slash, " + studentName + "! Checked in at " + t + ".",
-        record: findStudentTodayRecord_(studentName),
-        gps: geo
-      };
-    }
-
-    var c = sh.getRange(rec.rowNumber, 4);
-    c.setNumberFormat("@");
-    c.setValue(t);
+    // Students only record Check-In (never Check-Out)
+    var nr = sh.getLastRow() + 1;
+    sh.getRange(nr, 1, 1, 4).setNumberFormat("@");
+    var stampIn = todayKey_() + " " + t;
+    var row = [studentName, geo.communityName, stampIn, ""];
+    sh.getRange(nr, 1, 1, 4).setValues([row]);
     SpreadsheetApp.flush();
 
+    var greeting = "Welcome to Aqua Slash, " + studentName + "!";
     return {
       success: true,
-      message: "Welcome to Aqua Slash, " + studentName + "! Checked out at " + t + ".",
+      message: greeting + " Checked in at " + t + " (" + geo.communityName + ").",
       record: findStudentTodayRecord_(studentName),
       gps: geo
     };

@@ -3,7 +3,6 @@ import { motion } from "framer-motion";
 import {
   GraduationCap,
   LogIn,
-  LogOut,
   Pencil,
   RefreshCw,
   Search,
@@ -300,7 +299,6 @@ export function StudentsView({ auth, communities, onAuthLost }: Props) {
               visible.map((st) => {
                 const rec = recordById.get(st.id);
                 const checkedIn = !!rec?.checkIn;
-                const checkedOut = !!rec?.checkOut;
                 return (
                   <div key={st.id} className="rounded-2xl border border-[#1c3352] bg-[#081220] p-3.5">
                     <div className="flex items-start justify-between gap-2">
@@ -324,23 +322,17 @@ export function StudentsView({ auth, communities, onAuthLost }: Props) {
                             <span>
                               In: <b className="text-emerald-300">{checkedIn ? prettyTime(rec!.checkIn) : "—"}</b>
                             </span>
-                            <span>
-                              Out: <b className="text-cyan-300">{checkedOut ? prettyTime(rec!.checkOut) : "—"}</b>
-                            </span>
                             {rec?.inStatus && <LocationChip status={rec.inStatus} distance={rec.inDistance} />}
-                            {rec?.outStatus && (
-                              <LocationChip status={rec.outStatus} distance={rec.outDistance} />
-                            )}
                           </div>
                         </div>
                       </div>
                     </div>
-                    <div className="mt-3 grid grid-cols-2 gap-2">
+                    <div className="mt-3">
                       <button
                         type="button"
-                        disabled={checkedIn || busyKey !== null}
+                        disabled={busyKey !== null}
                         onClick={() => act(st, "in")}
-                        className="flex h-12 items-center justify-center gap-2 rounded-xl text-[14px] font-extrabold text-[#052e16] transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+                        className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[14px] font-extrabold text-[#052e16] transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
                         style={{ background: "linear-gradient(90deg,#84cc16,#a3e635 55%,#4ade80)" }}
                       >
                         {busyKey === st.id + "in" ? (
@@ -348,20 +340,7 @@ export function StudentsView({ auth, communities, onAuthLost }: Props) {
                         ) : (
                           <LogIn size={17} strokeWidth={2.6} />
                         )}
-                        {checkedIn ? "Checked in" : "Check In"}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!checkedIn || checkedOut || busyKey !== null}
-                        onClick={() => act(st, "out")}
-                        className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[#d8eff8] text-[14px] font-extrabold text-[#07111e] transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
-                      >
-                        {busyKey === st.id + "out" ? (
-                          <Loader2 size={17} className="animate-spin" />
-                        ) : (
-                          <LogOut size={17} strokeWidth={2.6} />
-                        )}
-                        {checkedOut ? "Checked out" : "Check Out"}
+                        {checkedIn ? "Check In Again" : "Check In"}
                       </button>
                     </div>
                   </div>
@@ -370,7 +349,7 @@ export function StudentsView({ auth, communities, onAuthLost }: Props) {
             )}
           </div>
           <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-500">
-            GPS location is recorded with every Check In / Check Out. Attendance is never blocked, even
+            GPS location is recorded with every Check In. Attendance is never blocked, even
             outside the community.
           </p>
         </>

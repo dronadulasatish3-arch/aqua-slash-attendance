@@ -7,7 +7,6 @@ import {
   RefreshCw,
   ScanFace,
   LogIn,
-  LogOut,
   MapPin,
   Sparkles,
   Users,
@@ -50,7 +49,7 @@ export function StudentFaceScan({
   onCommunityChange,
   onAttendanceMarked,
 }: Props) {
-  const [mode, setMode] = useState<"in" | "out">("in");
+  const mode = "in" as const;
   const [loading, setLoading] = useState(true);
   const [templates, setTemplates] = useState<StudentFaceTemplate[]>([]);
   const [notice, setNotice] = useState<{ kind: NoticeKind; text: string }>({
@@ -287,29 +286,10 @@ export function StudentFaceScan({
 
         <div>
           <label className="field-label !mt-0">Attendance Mode</label>
-          <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#1c3352] bg-[#081220] p-1">
-            <button
-              type="button"
-              onClick={() => setMode("in")}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-[12px] font-bold transition-all ${
-                mode === "in"
-                  ? "bg-emerald-600 text-white shadow-md shadow-emerald-900/40"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              <LogIn size={14} /> Check In
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("out")}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-[12px] font-bold transition-all ${
-                mode === "out"
-                  ? "bg-cyan-600 text-white shadow-md shadow-cyan-900/40"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              <LogOut size={14} /> Check Out
-            </button>
+          <div className="flex items-center justify-center gap-1.5 rounded-xl border border-[#1c3352] bg-[#081220] p-1">
+            <div className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 py-2 text-[12px] font-bold text-white shadow-md shadow-emerald-900/40">
+              <LogIn size={14} /> Check In Only
+            </div>
           </div>
         </div>
       </div>

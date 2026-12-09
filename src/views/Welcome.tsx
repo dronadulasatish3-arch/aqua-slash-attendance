@@ -173,16 +173,10 @@ export function Welcome({
         setRecord(rec);
         setLoadingStatus(false);
 
-        if (isStudent) {
-          if (rec?.checkIn && !rec?.checkOut && !autoMarkedRef.current) {
-            // Open Check-In exists -> record Check-Out in Sheet
-            autoMarkedRef.current = true;
-            await act("out");
-          } else if (!autoMarkedRef.current) {
-            // No open Check-In (first scan or already checked out) -> record new Check-In in Sheet
-            autoMarkedRef.current = true;
-            await act("in");
-          }
+        if (isStudent && !autoMarkedRef.current) {
+          // Students only record Check-In (never Check-Out)
+          autoMarkedRef.current = true;
+          await act("in");
         }
       } catch (e: any) {
         if (!cancelled) {
@@ -301,7 +295,7 @@ export function Welcome({
         {isStudent ? (
           <div className="space-y-3">
             {/* Soft Green Auto Checked-In Card (only when actually saved or recording) */}
-            {loadingStatus || busy !== null || checkedIn || checkedOut ? (
+            {loadingStatus || busy !== null || checkedIn ? (
               <div className="rounded-2xl border border-[#bbf7d0] bg-[#e6f9ed] p-5 text-center shadow-sm">
                 <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#16a34a] text-white shadow-sm">
                   {busy !== null || loadingStatus ? (
@@ -313,18 +307,12 @@ export function Welcome({
                 <div className="font-display mt-2.5 text-[20px] font-extrabold text-[#14532d]">
                   {loadingStatus || busy === "in"
                     ? "Recording Check-In…"
-                    : busy === "out"
-                      ? "Recording Check-Out…"
-                      : checkedOut
-                        ? "Checked Out"
-                        : "Checked In"}
+                    : "Checked In"}
                 </div>
                 <p className="mt-0.5 text-[13px] font-medium text-[#166534]">
                   {loadingStatus || busy !== null
                     ? "Saving attendance to Google Sheets…"
-                    : checkedOut
-                      ? `Welcome to Aqua Slash, ${employee.fullName}!`
-                      : "Attendance recorded automatically"}
+                    : "Attendance recorded automatically"}
                 </p>
 
                 <div className="mt-3.5 flex flex-wrap items-center justify-center gap-4 border-t border-[#bbf7d0] pt-3 text-[12.5px] font-bold text-[#14532d]">
@@ -334,11 +322,7 @@ export function Welcome({
                   </span>
                   <span className="flex items-center gap-1.5">
                     <Clock size={14} className="text-[#16a34a]" />
-                    {checkedOut
-                      ? prettyTime(record!.checkOut)
-                      : checkedIn
-                        ? prettyTime(record!.checkIn)
-                        : "Saving…"}
+                    {checkedIn ? prettyTime(record!.checkIn) : "Saving…"}
                   </span>
                 </div>
               </div>
@@ -358,22 +342,6 @@ export function Welcome({
                   Retry Check-In
                 </button>
               </div>
-            )}
-
-            {checkedIn && !checkedOut && (
-              <button
-                type="button"
-                disabled={checkOutDisabled}
-                onClick={() => act("out")}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#fca5a5] bg-[#fee2e2] font-display text-[14px] font-extrabold text-[#b91c1c] transition hover:bg-[#fecaca] active:scale-[0.98] disabled:opacity-50"
-              >
-                {busy === "out" ? (
-                  <Loader2 size={17} className="animate-spin" />
-                ) : (
-                  <LogOut size={17} />
-                )}
-                Check-Out Now
-              </button>
             )}
           </div>
         ) : (
@@ -492,8 +460,13 @@ export function Welcome({
         <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-[11px] font-semibold text-slate-500">
           <span>
             Today: In{" "}
-            <b className="text-emerald-700">{checkedIn ? prettyTime(record!.checkIn) : "—"}</b> · Out{" "}
-            <b className="text-sky-700">{checkedOut ? prettyTime(record!.checkOut) : "—"}</b>
+            <b className="text-emerald-700">{checkedIn ? prettyTime(record!.checkIn) : "—"}</b>
+            {!isStudent && (
+              <>
+                {" "}· Out{" "}
+                <b className="text-sky-700">{checkedOut ? prettyTime(record!.checkOut) : "—"}</b>
+              </>
+            )}
           </span>
           <a
             href={SHEET_URL}
