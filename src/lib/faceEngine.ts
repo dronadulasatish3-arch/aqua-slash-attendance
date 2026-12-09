@@ -132,7 +132,7 @@ export function captureVideoSnapshot(video: HTMLVideoElement): string | undefine
 
 export function buildLabeledMatcher(
   items: { label: string; descriptor: number[] }[],
-  threshold = 0.52
+  threshold = 0.43
 ): any | null {
   const faceapi = fapi();
   if (!faceapi || items.length === 0) return null;
